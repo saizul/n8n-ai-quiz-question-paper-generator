@@ -1,0 +1,211 @@
+{
+  "id": "szCsQuizPapr0003",
+  "name": "CS-Q · Quiz · 3 Paper, marks, sets A/B, CSV (code) + explanations (AI)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sub-workflow 3 · Question paper\n**Code builds the paper:** A, B, C and D used evenly as right answers, marks per question that add up exactly to the total, Set A and Set B with a different question order and different option order, a separate answer key for each set and a CSV file.\n\n**AI writes only the short explanations.** An explanation with a number that is not in the proof sentence or the question is replaced by the sentence itself.",
+        "height": 300,
+        "width": 440,
+        "color": 5
+      },
+      "id": "8edf9706-29ee-56f3-941d-ec83243d8fc3",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "f693b4a5-ca8a-5935-adac-2b51ae65f899",
+      "name": "Called by parent workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#fff;border:1px solid #e6ebf3;border-radius:18px;padding:18px 20px;margin:14px 0;text-align:left;box-shadow:0 12px 32px -20px rgba(16,40,90,.28);color:#2b3a52;line-height:1.55\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 8px;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#0f1b2d;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:7px 0;text-align:left;line-height:1.6;color:#2b3a52\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:8px 0 8px 20px;line-height:1.6;color:#2b3a52\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:5px 12px;border-radius:999px;background:' + c + ';color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.01em;box-shadow:0 6px 16px -8px ' + c + '\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;margin-top:8px\">' + rows.map(r => '<tr><td style=\"color:#5b6b80;padding:9px 12px 9px 0;vertical-align:top;border-top:1px solid #eef2f7;width:38%\">' + esc(r[0]) + '</td><td style=\"padding:9px 0;border-top:1px solid #eef2f7;color:#0f1b2d;font-weight:600\">' + esc(r[1]) + '</td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto;border:1px solid #e6ebf3;border-radius:14px;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;text-align:left\"><tr style=\"background:#f3f6fb\">' + head.map(h => '<th style=\"padding:10px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6b80;font-weight:650\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:10px 12px;border-top:1px solid #eef2f7;vertical-align:top;color:#0f1b2d\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;text-align:left;line-height:1.6;color:#6b4e00\"><b style=\"display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b26a00;margin-bottom:4px\">Free-model demo</b>Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<div style=\"margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center\"><a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600;font-size:14px;text-decoration:none\">More live demos</a><a href=\"https://saizul.com/contact/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d5ddea;color:#0f1b2d;font-weight:600;font-size:14px;text-decoration:none\">Build this for my business</a></div><p style=\"margin-top:14px;font-size:12px;color:#8a97aa;text-align:center;line-height:1.55\">Built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by Saizul Amin. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\nconst ctx = $input.first().json.ctx;\nif (!ctx || !ctx.text) throw new Error('Skipped because an earlier step failed.');\n\nconst enD = s => String(s ?? '').replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c));\nconst toBn = s => String(s).replace(/\\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);\nconst norm = s => enD(String(s ?? '').normalize('NFC')).toLowerCase().replace(/[‘’´`]/g, \"'\").replace(/[“”]/g, '\"').replace(/[‐-―]/g, '-').replace(/\\s+/g, ' ').trim();\nconst flat = s => norm(s).replace(/[^\\p{L}\\p{M}\\p{N}.%]+/gu, ' ').replace(/\\.(?!\\d)/g, ' ').replace(/\\s+/g, ' ').trim();\nconst STOP = new Set('the a an of to in on at by for and or is are was were be been it its this that these those with from as which what when where who how why into than then they them their there has have had not no can will may about after before during called one some any each every also only more most other such because so if but do does did করে করা হয় হয় এবং ও এই সেই একটি এটি কি কী কোন জন্য থেকে তার তাদের যে যা না হয়ে হয়ে মধ্যে দিয়ে দিয়ে'.normalize('NFC').split(' '));\nconst NUMW = { two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12' };\nconst toks = s => flat(s).split(' ').map(w => NUMW[w] || w).filter(w => w && !STOP.has(w) && (w.length > 1 || /\\d/.test(w)));\nconst stem = w => /\\d/.test(w) ? w : w.slice(0, 4);\nconst nums = s => toks(s).filter(w => /\\d/.test(w)).map(w => (w.match(/\\d+(?:\\.\\d+)?/g) || []).join(' '));\n// share of the content words of `a` that also occur in `q`; every number in `a` must be in `q`\nconst support = (a, q) => { const A = [...new Set(toks(a))]; if (!A.length) return 0; const Q = new Set(toks(q).map(stem)), N = nums(q); if (nums(a).some(n => !N.includes(n))) return 0; return A.filter(w => Q.has(stem(w))).length / A.length; };\nconst has = (q, a) => { const x = flat(a); return !!x && (' ' + flat(q) + ' ').includes(' ' + x + ' '); };\nconst overlap = (a, b) => { const A = new Set(toks(a).map(stem)), B = new Set(toks(b).map(stem)); const i = [...A].filter(x => B.has(x)).length; return i / (Math.max(1, Math.min(A.size, B.size))); };\nconst rng = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };\nconst shuffle = (a, R) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };\nconst DIFF = d => /hard|difficult|কঠিন/i.test(d) ? 'hard' : /med|মাঝারি/i.test(d) ? 'medium' : 'easy';\n\nconst Q = ctx.questions, by = t => Q.filter(q => q.type === t), n = { mcq: by('mcq').length, tf: by('tf').length, short: by('short').length };\n// ---- marks: work in half marks so there is no rounding\nconst U = ctx.marks * 2; if (U < Q.length) throw new Error('Total marks are too low: ' + Q.length + ' questions need at least ' + Math.ceil(Q.length / 2) + ' marks.');\nconst W = { mcq: 1, tf: 1, short: 3 }, base = U / (n.mcq * W.mcq + n.tf * W.tf + n.short * W.short); let best = null;\nfor (let a = 1; a <= U && (n.mcq ? a * n.mcq <= U : a === 1); a++) for (let b = 1; b <= U && (n.tf ? b * n.tf <= U : b === 1); b++) { const left = U - a * n.mcq - b * n.tf; if (left < 0) break; let c = 0; if (n.short) { if (left % n.short || left / n.short < 1) continue; c = left / n.short; } else if (left) continue;\n  if ((n.mcq && n.tf && b > a) || (n.short && ((n.mcq && c < a) || (n.tf && c < b)))) continue; const odd = (n.mcq ? a % 2 : 0) + (n.tf ? b % 2 : 0) + (n.short ? c % 2 : 0);\n  const cost = (n.mcq ? Math.abs(a - base) : 0) + (n.tf ? Math.abs(b - base) : 0) + (n.short ? Math.abs(c - 3 * base) / 3 : 0) + odd * 0.4; if (!best || cost < best.cost) best = { cost, mcq: a, tf: b, short: c }; }\nif (best) Q.forEach(q => { q.u = best[q.type]; });\nelse { Q.forEach(q => { q.u = Math.max(1, Math.floor(base * W[q.type])); }); let rest = U - Q.reduce((s, q) => s + q.u, 0); const O = { short: 0, mcq: 1, tf: 2 }, H = { hard: 0, medium: 1, easy: 2 }; const ord = Q.slice().sort((a, b) => O[a.type] - O[b.type] || H[a.diff] - H[b.diff]);\n  for (let i = 0; rest > 0; i = (i + 1) % ord.length) { ord[i].u++; rest--; } for (let i = ord.length - 1; rest < 0; i = (i - 1 + ord.length) % ord.length) if (ord[i].u > 1) { ord[i].u--; rest++; } }\nQ.forEach(q => { q.marks = q.u / 2; delete q.u; });\n// ---- balanced answer positions, never three equal letters in a row\nconst keyPlan = (k, R) => { let p; for (let t = 0; t < 200; t++) { p = shuffle(Array.from({ length: k }, (_, i) => i % 4), R); if (!p.some((x, i) => i > 1 && x === p[i - 1] && x === p[i - 2])) break; } const m = shuffle([0, 1, 2, 3], R); return p.map(x => m[x]); };\nconst R = rng(ctx.seed + 7); const reorder = a => { if (a.length < 2) return a.slice(); let b; for (let t = 0; t < 50; t++) { b = shuffle(a, R); if (b.every((x, i) => x !== a[i])) return b; } return a.slice(1).concat(a[0]); };\nconst build = groups => { let no = 0; const plan = keyPlan(groups.mcq.length, R); return ['mcq', 'tf', 'short'].filter(t => groups[t].length).map(t => ({ type: t, marks: groups[t].reduce((s, q) => s + q.marks, 0), items: groups[t].map((q, i) => { no++; const it = { no, id: q.id, q: q.q, marks: q.marks };\n  if (t === 'mcq') { const w = shuffle(q.wrong, R); it.options = []; for (let j = 0, k = 0; j < 4; j++) it.options.push(j === plan[i] ? q.answer : w[k++]); it.key = 'ABCD'[plan[i]]; } else it.key = q.answer; return it; }) })); };\nconst A = { mcq: by('mcq'), tf: by('tf'), short: by('short') }, B = { mcq: reorder(A.mcq), tf: reorder(A.tf), short: reorder(A.short) };\nctx.sets = { A: build(A), B: build(B) };\n\nreturn [{ json: { ctx } }];"
+      },
+      "id": "05a0e298-7807-5a40-8486-042e33b0f32b",
+      "name": "Marks + sets A and B (code)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#fff;border:1px solid #e6ebf3;border-radius:18px;padding:18px 20px;margin:14px 0;text-align:left;box-shadow:0 12px 32px -20px rgba(16,40,90,.28);color:#2b3a52;line-height:1.55\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 8px;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#0f1b2d;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:7px 0;text-align:left;line-height:1.6;color:#2b3a52\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:8px 0 8px 20px;line-height:1.6;color:#2b3a52\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:5px 12px;border-radius:999px;background:' + c + ';color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.01em;box-shadow:0 6px 16px -8px ' + c + '\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;margin-top:8px\">' + rows.map(r => '<tr><td style=\"color:#5b6b80;padding:9px 12px 9px 0;vertical-align:top;border-top:1px solid #eef2f7;width:38%\">' + esc(r[0]) + '</td><td style=\"padding:9px 0;border-top:1px solid #eef2f7;color:#0f1b2d;font-weight:600\">' + esc(r[1]) + '</td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto;border:1px solid #e6ebf3;border-radius:14px;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;text-align:left\"><tr style=\"background:#f3f6fb\">' + head.map(h => '<th style=\"padding:10px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6b80;font-weight:650\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:10px 12px;border-top:1px solid #eef2f7;vertical-align:top;color:#0f1b2d\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;text-align:left;line-height:1.6;color:#6b4e00\"><b style=\"display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b26a00;margin-bottom:4px\">Free-model demo</b>Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<div style=\"margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center\"><a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600;font-size:14px;text-decoration:none\">More live demos</a><a href=\"https://saizul.com/contact/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d5ddea;color:#0f1b2d;font-weight:600;font-size:14px;text-decoration:none\">Build this for my business</a></div><p style=\"margin-top:14px;font-size:12px;color:#8a97aa;text-align:center;line-height:1.55\">Built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by Saizul Amin. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\nconst ctx = $input.first().json.ctx;\nif (!ctx || !ctx.text) throw new Error('Skipped because an earlier step failed.');\n\nconst enD = s => String(s ?? '').replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c));\nconst toBn = s => String(s).replace(/\\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);\nconst norm = s => enD(String(s ?? '').normalize('NFC')).toLowerCase().replace(/[‘’´`]/g, \"'\").replace(/[“”]/g, '\"').replace(/[‐-―]/g, '-').replace(/\\s+/g, ' ').trim();\nconst flat = s => norm(s).replace(/[^\\p{L}\\p{M}\\p{N}.%]+/gu, ' ').replace(/\\.(?!\\d)/g, ' ').replace(/\\s+/g, ' ').trim();\nconst STOP = new Set('the a an of to in on at by for and or is are was were be been it its this that these those with from as which what when where who how why into than then they them their there has have had not no can will may about after before during called one some any each every also only more most other such because so if but do does did করে করা হয় হয় এবং ও এই সেই একটি এটি কি কী কোন জন্য থেকে তার তাদের যে যা না হয়ে হয়ে মধ্যে দিয়ে দিয়ে'.normalize('NFC').split(' '));\nconst NUMW = { two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12' };\nconst toks = s => flat(s).split(' ').map(w => NUMW[w] || w).filter(w => w && !STOP.has(w) && (w.length > 1 || /\\d/.test(w)));\nconst stem = w => /\\d/.test(w) ? w : w.slice(0, 4);\nconst nums = s => toks(s).filter(w => /\\d/.test(w)).map(w => (w.match(/\\d+(?:\\.\\d+)?/g) || []).join(' '));\n// share of the content words of `a` that also occur in `q`; every number in `a` must be in `q`\nconst support = (a, q) => { const A = [...new Set(toks(a))]; if (!A.length) return 0; const Q = new Set(toks(q).map(stem)), N = nums(q); if (nums(a).some(n => !N.includes(n))) return 0; return A.filter(w => Q.has(stem(w))).length / A.length; };\nconst has = (q, a) => { const x = flat(a); return !!x && (' ' + flat(q) + ' ').includes(' ' + x + ' '); };\nconst overlap = (a, b) => { const A = new Set(toks(a).map(stem)), B = new Set(toks(b).map(stem)); const i = [...A].filter(x => B.has(x)).length; return i / (Math.max(1, Math.min(A.size, B.size))); };\nconst rng = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };\nconst shuffle = (a, R) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };\nconst DIFF = d => /hard|difficult|কঠিন/i.test(d) ? 'hard' : /med|মাঝারি/i.test(d) ? 'medium' : 'easy';\n\nconst items = ctx.questions.map(q => q.id + ' | ' + (q.type === 'tf' ? 'Statement: ' : 'Question: ') + q.q + ' | Answer: ' + q.answer + (q.fix ? ' (wrong detail: ' + q.fix + ')' : '') + ' | Proof: ' + q.quote).join('\\n');\nconst prompt = `You explain exam answers to students. Language: ${ctx.lang === 'Bangla' ? 'simple Bangla in Bengali script' : 'simple English'}.\nITEMS:\n${items}\nReturn explanations: exactly ${ctx.questions.length} items, one per id. id = the id; text = ONE short sentence (max 25 words) that says why the answer is right, using only the Proof. No new facts, no new numbers, no option letters, do not write the word proof.`;\nconst _jp = prompt + \"\\n\\nReturn ONLY one valid JSON object, no markdown, no extra text, with exactly this shape: {\\\"explanations\\\": [{\\\"id\\\": string, \\\"text\\\": string}, ...]}\";\nconst gbody = { model: \"openai/gpt-oss-20b\", temperature: 0.3, reasoning_effort: 'low', max_completion_tokens: 4500, messages: [{ role: 'user', content: _jp }] };\ngbody.response_format = { type: 'json_object' };\n\nreturn [{ json: { ctx, gbody } }];"
+      },
+      "id": "48fad63a-3796-548c-ab96-033bccaa29cc",
+      "name": "Build explanation prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "groqApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gbody) }}",
+        "options": {
+          "timeout": 150000
+        }
+      },
+      "id": "ce5b8847-b265-5486-9a74-b385321c6e8c",
+      "name": "Free LLM (Groq gpt-oss → OpenRouter :free)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "GROQ_CREDENTIAL_ID",
+          "name": "Groq"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({}, $('Build explanation prompt').item.json.gbody, { model: 'nvidia/nemotron-3-ultra-550b-a55b:free', tools: undefined, reasoning_effort: undefined, max_completion_tokens: undefined, max_tokens: 4000 })) }}",
+        "options": {
+          "timeout": 150000
+        }
+      },
+      "id": "d8c70439-0a00-5c9d-838a-e239a7f793de",
+      "name": "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        200
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "OPENROUTER_CREDENTIAL_ID",
+          "name": "OpenRouter"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 8000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst pick = (o, ...keys) => { for (const k of keys) { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; } return ''; };\nconst clip = (s, n) => String(s ?? '').slice(0, n);\nfunction gtext(r){\n  if (r && r.error) throw new Error('The free AI model is busy right now (' + clip(JSON.stringify(r.error), 160) + '). Please try again in a minute.');\n  const m = (((r || {}).choices || [])[0] || {}).message;\n  if (!m) throw new Error('The free AI model did not answer (' + clip(JSON.stringify(r), 160) + '). Please try again in a minute.');\n  let t = m.content; if (Array.isArray(t)) t = t.map(x => x.text || '').join('');\n  t = String(t || '').replace(/【[^】]*】/g, '').trim();\n  if (!t) throw new Error('The free AI model returned an empty answer. Please try again.');\n  return t;\n}\nfunction gjson(r){\n  const t = gtext(r).replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n  try { return JSON.parse(t); } catch (e) {\n    const a = t.indexOf('{'), b = t.lastIndexOf('}');\n    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e2) {} }\n    throw new Error('The free AI model answered in a broken format. Please press back and try again.');\n  }\n}\nfunction gsources(r){\n  const m = ((((r || {}).choices) || [])[0] || {}).message || {}; const out = [];\n  for (const t of (m.executed_tools || [])) {\n    for (const x of String(t.output || '').matchAll(/【\\d+†([^†】]+)†([^】\\s]+)】/g)) {\n      const d = x[2].trim(); const title = x[1].replace(/\\s*L\\d+:\\s*/g, ' ').replace(/\\\\\\|/g, '|').replace(/\\s+/g, ' ').trim();\n      if (/^[a-z0-9.-]+\\.[a-z]{2,}$/i.test(d) && !out.find(o => o.title === title)) out.push({ title, uri: 'https://' + d });\n    }\n  }\n  return out;\n}\nconst arr = x => Array.isArray(x) ? x : (x ? [x] : []);\nconst CARD = 'style=\"background:#fff;border:1px solid #e6ebf3;border-radius:18px;padding:18px 20px;margin:14px 0;text-align:left;box-shadow:0 12px 32px -20px rgba(16,40,90,.28);color:#2b3a52;line-height:1.55\"';\nconst H = (t) => '<h3 style=\"margin:18px 0 8px;font-size:16.5px;font-weight:700;letter-spacing:-.01em;color:#0f1b2d;text-align:left\">' + t + '</h3>';\nconst P = (t) => '<p style=\"margin:7px 0;text-align:left;line-height:1.6;color:#2b3a52\">' + t + '</p>';\nconst UL = (a) => '<ul style=\"text-align:left;margin:8px 0 8px 20px;line-height:1.6;color:#2b3a52\">' + arr(a).map(x => '<li>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</li>').join('') + '</ul>';\nconst BADGE = (t, c) => '<span style=\"display:inline-block;padding:5px 12px;border-radius:999px;background:' + c + ';color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.01em;box-shadow:0 6px 16px -8px ' + c + '\">' + esc(t) + '</span>';\nconst TABLE = (rows) => '<table style=\"width:100%;border-collapse:collapse;font-size:14.5px;text-align:left;margin-top:8px\">' + rows.map(r => '<tr><td style=\"color:#5b6b80;padding:9px 12px 9px 0;vertical-align:top;border-top:1px solid #eef2f7;width:38%\">' + esc(r[0]) + '</td><td style=\"padding:9px 0;border-top:1px solid #eef2f7;color:#0f1b2d;font-weight:600\">' + esc(r[1]) + '</td></tr>').join('') + '</table>';\nconst GRID = (head, rows) => '<div style=\"overflow-x:auto;border:1px solid #e6ebf3;border-radius:14px;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;text-align:left\"><tr style=\"background:#f3f6fb\">' + head.map(h => '<th style=\"padding:10px 12px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5b6b80;font-weight:650\">' + esc(h) + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => '<td style=\"padding:10px 12px;border-top:1px solid #eef2f7;vertical-align:top;color:#0f1b2d\">' + c + '</td>').join('') + '</tr>').join('') + '</table></div>';\nconst LANG = l => /bang|বাং/i.test(String(l)) ? 'Bangla written in Bengali script (বাংলা অক্ষরে), never Banglish/Latin letters' : 'English';\nconst BLOG = t => String(t || '').split(/\\n/).map(l => l.trim()).filter(Boolean).map(l => /^#{1,4} /.test(l) ? '<h4 style=\"margin:12px 0 4px;text-align:left\">' + esc(l.replace(/^#+ /, '')) + '</h4>' : P(esc(l))).join('');\nconst nl2br = s => esc(s).replace(/\\n/g, '<br>');\nconst NOTE = '<div style=\"margin:22px 0 6px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,#fffaf0,#fff6e0);border:1px solid #f3d995;font-size:13px;text-align:left;line-height:1.6;color:#6b4e00\"><b style=\"display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b26a00;margin-bottom:4px\">Free-model demo</b>Note: this public demo runs on free AI models, so accuracy is limited. With paid, better models the output is much better.<br>নোট: এই ডেমোতে ফ্রি AI মডেল ব্যবহার করা হয়েছে, তাই নির্ভুলতা সীমিত। পেইড ও উন্নত মডেল ব্যবহার করলে আউটপুট অনেক ভালো হবে।</div>';\nconst FOOT = NOTE + '<div style=\"margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center\"><a href=\"https://saizul.com/ai-automation-projects/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600;font-size:14px;text-decoration:none\">More live demos</a><a href=\"https://saizul.com/contact/\" target=\"_blank\" style=\"padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d5ddea;color:#0f1b2d;font-weight:600;font-size:14px;text-decoration:none\">Build this for my business</a></div><p style=\"margin-top:14px;font-size:12px;color:#8a97aa;text-align:center;line-height:1.55\">Built with self-hosted n8n + free AI models (Groq gpt-oss / OpenRouter :free) by Saizul Amin. All data is sample/fake. In production this connects to your real channels, CRM and systems.</p>';\nconst ctx = $('Build explanation prompt').first().json.ctx; const r = $input.first().json;\nlet ai = null; try { ai = gjson(r); ctx.models = (ctx.models || []).concat(String(r.model || 'free model').replace(/^.*\\//, '')); } catch (e) { ai = null; }\n\nconst enD = s => String(s ?? '').replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c));\nconst toBn = s => String(s).replace(/\\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);\nconst norm = s => enD(String(s ?? '').normalize('NFC')).toLowerCase().replace(/[‘’´`]/g, \"'\").replace(/[“”]/g, '\"').replace(/[‐-―]/g, '-').replace(/\\s+/g, ' ').trim();\nconst flat = s => norm(s).replace(/[^\\p{L}\\p{M}\\p{N}.%]+/gu, ' ').replace(/\\.(?!\\d)/g, ' ').replace(/\\s+/g, ' ').trim();\nconst STOP = new Set('the a an of to in on at by for and or is are was were be been it its this that these those with from as which what when where who how why into than then they them their there has have had not no can will may about after before during called one some any each every also only more most other such because so if but do does did করে করা হয় হয় এবং ও এই সেই একটি এটি কি কী কোন জন্য থেকে তার তাদের যে যা না হয়ে হয়ে মধ্যে দিয়ে দিয়ে'.normalize('NFC').split(' '));\nconst NUMW = { two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12' };\nconst toks = s => flat(s).split(' ').map(w => NUMW[w] || w).filter(w => w && !STOP.has(w) && (w.length > 1 || /\\d/.test(w)));\nconst stem = w => /\\d/.test(w) ? w : w.slice(0, 4);\nconst nums = s => toks(s).filter(w => /\\d/.test(w)).map(w => (w.match(/\\d+(?:\\.\\d+)?/g) || []).join(' '));\n// share of the content words of `a` that also occur in `q`; every number in `a` must be in `q`\nconst support = (a, q) => { const A = [...new Set(toks(a))]; if (!A.length) return 0; const Q = new Set(toks(q).map(stem)), N = nums(q); if (nums(a).some(n => !N.includes(n))) return 0; return A.filter(w => Q.has(stem(w))).length / A.length; };\nconst has = (q, a) => { const x = flat(a); return !!x && (' ' + flat(q) + ' ').includes(' ' + x + ' '); };\nconst overlap = (a, b) => { const A = new Set(toks(a).map(stem)), B = new Set(toks(b).map(stem)); const i = [...A].filter(x => B.has(x)).length; return i / (Math.max(1, Math.min(A.size, B.size))); };\nconst rng = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };\nconst shuffle = (a, R) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };\nconst DIFF = d => /hard|difficult|কঠিন/i.test(d) ? 'hard' : /med|মাঝারি/i.test(d) ? 'medium' : 'easy';\n\nif (!ai) ctx.fallbacks.push('Explanations: the proof sentence is shown instead (free AI busy)');\nconst bn = ctx.lang === 'Bangla', E = Object.fromEntries(arr(ai && ai.explanations).map(x => [String(x.id || '').toUpperCase().trim(), String(x.text || '').replace(/\\s+/g, ' ').trim()])); let swapped = 0;\nfor (const q of ctx.questions) { const t = E[q.id], ok = t && t.length > 8 && t.length < 320 && (bn ? /[ঀ-৿]/.test(t) : !/[ঀ-৿]/.test(t)) && !/\\b(?:option|answer) [A-D]\\b|\\bproof\\b/i.test(t) && nums(t).every(x => nums(q.quote + ' ' + q.q + ' ' + q.answer).includes(x));\n  q.exp = ok ? t : (bn ? 'লেখায় আছে: ' : 'The text says: ') + q.quote; if (!ok) swapped++; }\nctx.guard.explanations_replaced = ai ? swapped : 0;\nconst byId = Object.fromEntries(ctx.questions.map(q => [q.id, q])), S = ctx.sets, flatSet = s => s.flatMap(x => x.items), sum = s => flatSet(s).reduce((a, i) => a + i.marks, 0);\nconst mc = s => flatSet(s).filter(i => i.options), count = s => 'ABCD'.split('').map(l => mc(s).filter(i => i.key === l).length);\nconst one = s => mc(s).every(i => i.options.length === 4 && new Set(i.options.map(flat)).size === 4 && i.options.filter(o => flat(o) === flat(byId[i.id].answer)).length === 1 && i.options['ABCD'.indexOf(i.key)] === byId[i.id].answer);\nconst diffOrder = ['mcq', 'tf', 'short'].every(t => { const a = (S.A.find(x => x.type === t) || { items: [] }).items, b = (S.B.find(x => x.type === t) || { items: [] }).items; return a.length < 2 || a.some((x, i) => x.id !== b[i].id); });\nctx.key_count = { A: count(S.A), B: count(S.B) }; const even = c => Math.max(...c) - Math.min(...c) <= 1;\nctx.checks = [{ t: 'Marks add up to ' + ctx.marks + ' in both sets', ok: sum(S.A) === ctx.marks && sum(S.B) === ctx.marks }, { t: 'Every question has a proof sentence from your text', ok: ctx.questions.every(q => ctx.sentences.includes(q.quote)) }];\nif (mc(S.A).length) ctx.checks.push({ t: 'Every MCQ has four different options and one marked answer', ok: one(S.A) && one(S.B) }, { t: 'Answer letters are spread evenly in both sets', ok: even(ctx.key_count.A) && even(ctx.key_count.B) });\nctx.checks.push({ t: 'Set B has a different question order', ok: diffOrder });\nif (ctx.checks.some(c => !c.ok)) ctx.notes.push('A final check failed, please review the paper carefully');\n// ---- CSV: UTF-8, quoted, formula-safe\nconst cell = v => { let s = String(v ?? ''); if (/^[=+\\-@\\t]/.test(s)) s = \"'\" + s; return '\"' + s.replace(/\"/g, '\"\"') + '\"'; };\nconst rows = [['Set', 'No', 'Type', 'Question', 'Option A', 'Option B', 'Option C', 'Option D', 'Answer', 'Marks', 'Difficulty', 'Explanation', 'Source sentence']]; const TN = { mcq: 'MCQ', tf: 'True/False', short: 'Short answer' };\nfor (const k of ['A', 'B']) for (const sec of S[k]) for (const i of sec.items) { const q = byId[i.id]; rows.push([k, i.no, TN[sec.type], i.q, ...(i.options || ['', '', '', '']), i.key, i.marks, q.diff, q.exp, q.quote]); }\nctx.csv = rows.map(r => r.map(cell).join(',')).join('\\r\\n');\n\nreturn [{ json: { ctx } }];"
+      },
+      "id": "38af4814-76b8-5828-bca9-42440871d2f5",
+      "name": "Check explanations, final checks, CSV (code)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Free LLM (Groq gpt-oss → OpenRouter :free)": {
+      "main": [
+        [
+          {
+            "node": "Check explanations, final checks, CSV (code)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called by parent workflow": {
+      "main": [
+        [
+          {
+            "node": "Marks + sets A and B (code)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marks + sets A and B (code)": {
+      "main": [
+        [
+          {
+            "node": "Build explanation prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build explanation prompt": {
+      "main": [
+        [
+          {
+            "node": "Free LLM (Groq gpt-oss → OpenRouter :free)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free LLM (Groq gpt-oss → OpenRouter :free) · fallback": {
+      "main": [
+        [
+          {
+            "node": "Check explanations, final checks, CSV (code)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Dhaka",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}
